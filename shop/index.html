@@ -231,6 +231,7 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
 .dfoot { padding: 16px 24px calc(22px + env(safe-area-inset-bottom, 0px)); border-top: 2px solid var(--line); }
 .sub { display: flex; justify-content: space-between; align-items: baseline; font-weight: 900; font-size: 1.3em; }
 .dfoot .note { margin-top: 4px; font-size: .86em; color: var(--grey); }
+.famoff { appearance: none; background: none; border: 0; padding: 4px 0; margin: 0; font: inherit; font-weight: 700; color: var(--ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .dfoot .btn { width: 100%; margin-top: 16px; }
 .safe { margin-top: 12px; display: flex; gap: 8px; align-items: flex-start; font-size: .82em; color: var(--grey); }
 .safe svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
@@ -662,10 +663,21 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
   });
   // coming back from checkout with the back button: make the button usable again
   window.addEventListener('pageshow', function () { coBtn.disabled = false; coBtn.innerHTML = coLabel; });
-  // family orders: say there's no shipping
+  // family orders: say there's no shipping, with a way out for anyone who isn't family
+  // (the family link is remembered on this device, so it can stick around after testing)
   var noteEl = document.querySelector('#dfoot .note'), noteText = noteEl ? noteEl.textContent : '';
   function renderNote() {
-    if (noteEl) noteEl.textContent = family ? 'family order: free hand delivery. we’ll hand your blorbs over in person, so there’s no address to fill in.' : noteText;
+    if (!noteEl) return;
+    if (!family) { noteEl.textContent = noteText; return; }
+    noteEl.textContent = 'family order: free hand delivery. we’ll hand your blorbs over in person, so there’s no address to fill in. ';
+    var off = document.createElement('button');
+    off.type = 'button'; off.className = 'famoff'; off.textContent = 'not a family order? turn this off';
+    off.addEventListener('click', function () {
+      try { localStorage.removeItem(FAMKEY); } catch (e) {}
+      family = '';
+      renderNote();
+    });
+    noteEl.appendChild(off);
   }
   renderNote();
 
