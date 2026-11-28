@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#F2F3F0">
+<meta name="robots" content="noindex">
+<title>checkout · blorbs</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800;900&display=swap">
+<!-- Stripe.js, version-matched to the checkout worker's Stripe API version (endive). Always load it from js.stripe.com. -->
+<script src="https://js.stripe.com/endive/stripe.js"></script>
+<style>
+:root {
+  --paper: #F2F3F0; --ink: #1E1D1F; --cream: #F3EFE6; --grey: #55525A; --line: #DCDCD6; --coral: #FF7F6E;
+  --font: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif;
+  --pad: clamp(20px, 4vw, 56px);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; background: var(--paper); color: var(--ink);
+  font-family: var(--font); font-weight: 500; font-size: clamp(16px, 1.1vw, 18px); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 10px; }
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: calc(16px + env(safe-area-inset-top, 0px)) var(--pad) 8px; }
+.logo { position: relative; display: block; width: 96px; aspect-ratio: 1800 / 747; }
+.logo .fill { position: absolute; inset: 0; background: var(--ink);
+  -webkit-mask: url("/assets/logo-mask.webp") center / 100% 100% no-repeat; mask: url("/assets/logo-mask.webp") center / 100% 100% no-repeat; }
+.back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; font-weight: 800; text-decoration: none; }
+.back svg { width: 18px; height: 18px; }
+
+main { flex: 1; width: 100%; max-width: 1180px; margin: 0 auto; padding: 12px var(--pad) 48px;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(24px, 4vw, 64px); align-items: start; }
+h1 { margin: 0; font-weight: 900; font-size: clamp(48px, 6vw, 84px); line-height: .95; letter-spacing: -0.03em; }
+.lede { margin: .5em 0 0; color: var(--grey); }
+
+/* ---------- your bag ---------- */
+.sum { position: sticky; top: 20px; }
+.lines { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 12px; }
+.ln { display: grid; grid-template-columns: 74px 1fr auto; gap: 14px; align-items: center; background: #FFFFFF; border-radius: 22px; padding: 10px 18px 10px 10px; }
+.ln .im { width: 74px; height: 74px; border-radius: 18px; background: var(--t); display: grid; place-items: center; }
+.ln .im svg { width: 58px; height: 58px; overflow: visible; }
+.ln b { display: block; font-weight: 900; font-size: 1.15em; line-height: 1.1; }
+.ln .col { display: block; font-size: .84em; color: var(--grey); }
+.ln .lp { font-weight: 900; font-variant-numeric: tabular-nums; text-align: right; }
+.totals { margin: 18px 0 0; padding: 16px 4px 0; border-top: 2px solid var(--line); display: grid; grid-template-columns: 1fr auto; gap: 6px 16px; font-variant-numeric: tabular-nums; }
+.totals dt { color: var(--grey); font-weight: 700; }
+.totals dd { margin: 0; text-align: right; font-weight: 800; }
+.totals dd.soft { color: var(--grey); font-weight: 700; font-size: .92em; }
+.totals .grand { padding-top: 8px; color: var(--ink); font-size: 1.45em; font-weight: 900; }
+.fam { margin: 16px 0 0; padding: 12px 16px; border-radius: 18px; background: var(--cream); font-size: .92em; }
+.edit { display: inline-block; margin-top: 16px; font-weight: 800; text-underline-offset: 4px; }
+
+/* ---------- the payment card (Stripe's form goes inside) ---------- */
+.pay { background: #FFFFFF; border-radius: 32px; padding: clamp(18px, 3vw, 32px); min-height: 420px; }
+.wait { display: grid; place-items: center; align-content: center; gap: 18px; min-height: 360px; text-align: center; font-weight: 800; }
+.dots { display: flex; gap: 10px; }
+.dots i { width: 20px; height: 18px; border-radius: 52% 48% 46% 54% / 62% 60% 40% 38%; background: var(--c); animation: hop 1s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; }
+.dots i:nth-child(3) { animation-delay: .3s; }
+@keyframes hop { 0%, 100% { transform: translateY(0) scaleY(1); } 40% { transform: translateY(-12px) scaleY(1.06); } 60% { transform: translateY(0) scaleY(.88); } }
+@media (prefers-reduced-motion: reduce) { .dots i { animation: none; } }
+.msg { padding: 18px 20px; border-radius: 22px; background: var(--cream); }
+.msg b { font-weight: 800; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; margin-top: 14px; padding: 10px 26px; border: 0; cursor: pointer;
+  background: var(--ink); color: var(--paper); border-radius: 999px; font: inherit; font-weight: 800; text-decoration: none;
+  transition: transform .18s cubic-bezier(.3, 1.6, .5, 1); }
+.btn:hover { transform: scale(1.04) rotate(-1.2deg); }
+.btn:active { transform: scale(.96); }
+.safe { margin: 16px 0 0; display: flex; gap: 8px; align-items: flex-start; font-size: .82em; color: var(--grey); }
+.safe svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.safe path, .safe rect { fill: none; stroke: var(--grey); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+.empty { grid-column: 1 / -1; text-align: center; padding: 60px 0; }
+.empty p { font-weight: 800; font-size: 1.2em; }
+
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; padding: 22px var(--pad) calc(26px + env(safe-area-inset-bottom, 0px)); font-size: .9em; font-weight: 700; }
+.foot a { text-underline-offset: 4px; }
+
+@media (max-width: 900px) {
+  main { grid-template-columns: 1fr; }
+  .sum { position: static; }
+  h1 { font-size: clamp(44px, 13vw, 72px); }
+  .logo { width: 84px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="logo" href="/" aria-label="blorb home"><span class="fill"></span></a>
+  <a class="back" href="/shop/"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M17 10 H4 M9 5 L4 10 L9 15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>back to the shop</a>
+</header>
+
+<main id="main">
+  <section class="sum" aria-labelledby="h">
+    <h1 id="h">checkout</h1>
+    <p class="lede">a few details and your blorbs are on their way.</p>
+    <ul class="lines" id="lines"></ul>
+    <dl class="totals">
+      <dt>subtotal</dt><dd id="tSub">—</dd>
+      <dt>shipping</dt><dd id="tShip" class="soft">after your address</dd>
+      <dt id="tTaxL" hidden>tax</dt><dd id="tTax" class="soft" hidden>after your address</dd>
+      <dt class="grand">total</dt><dd class="grand" id="tTotal">—</dd>
+    </dl>
+    <p class="fam" id="fam" hidden>family order: no shipping. we’ll hand your blorbs over in person.</p>
+    <a class="edit" href="/shop/">edit your bag</a>
+  </section>
+
+  <section class="pay" aria-label="payment">
+    <div class="wait" id="wait"><div class="dots" aria-hidden="true"><i style="--c:#FF7F6E"></i><i style="--c:#8FD9C0"></i><i style="--c:#B9A6EA"></i></div><span id="waitText">getting your checkout ready…</span></div>
+    <div id="checkout-form"></div>
+    <div class="msg" id="msg" role="status" hidden></div>
+    <p class="safe"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4" y="9" width="12" height="8.5" rx="2"/><path d="M6.5 9 V6.5 a3.5 3.5 0 0 1 7 0 V9"/></svg><span>payments are handled by stripe. your card details go straight to them and never touch this site.</span></p>
+  </section>
+</main>
+
+<footer class="foot"><span>blorbs · 2026</span><span><a href="/privacy/">privacy</a> · <a href="/terms/">terms</a> · <a href="/refunds/">refunds</a> · <a href="/support/">help</a></span><span>made for being somewhere else.</span></footer>
+
+<script src="/assets/blorbs.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------ settings
+     Read from /shop/config.json (same file as the shop page):
+       checkoutUrl     the checkout worker on Cloudflare
+       publishableKey  your Stripe publishable key (pk_test_... or pk_live_...). it's meant to be public.
+                       empty = skip this page's form and use Stripe's hosted checkout page instead. */
+  var CFG = { price: 30, checkoutUrl: '', publishableKey: '' };
+  var BAGKEY = 'blorb-bag', FAMKEY = 'blorb-family', MAXQ = 9;
+  var TINT = { soot: '#D9D8DC', pip: '#FFC3BA', dew: '#CDEFE3', bean: '#FBEBAF', mim: '#DFD5F6', glub: '#C3DEF9' };
+
+  /* How Stripe's form looks. Stripe lets us set colors, fonts, corners and spacing (not custom CSS),
+     so these match the rest of blorb.app: rounded font, soft filled fields, an ink pill pay button. */
+  var APPEARANCE = {
+    theme: 'flat',
+    inputs: 'spaced',
+    labels: 'above',
+    variables: {
+      fontFamily: "'M PLUS Rounded 1c', 'Zen Maru Gothic', 'Arial Rounded MT Bold', system-ui, sans-serif",
+      fontSizeBase: '16px',
+      fontWeightNormal: '500',
+      fontWeightMedium: '700',
+      fontWeightBold: '800',
+      spacingUnit: '4px',
+      borderRadius: '16px',
+      colorPrimary: '#1E1D1F',
+      colorBackground: '#F2F3F0',
+      colorText: '#1E1D1F',
+      colorTextSecondary: '#55525A',
+      colorTextPlaceholder: '#77747C',
+      colorDanger: '#C8372A',
+      colorSuccess: '#2E8F6E',
+      iconColor: '#55525A',
+      labelFontWeight: '700',
+      inputColorBorder: '#F2F3F0',
+      inputFocusColorBorder: '#1E1D1F',
+      inputFocusBoxShadow: '0 0 0 3px #FFC3BA',
+      focusBoxShadow: '0 0 0 3px #FFC3BA',
+      buttonColorBackground: '#1E1D1F',
+      buttonColorText: '#F2F3F0',
+      buttonBorderRadius: '999px',
+      buttonExpressCheckoutBorderRadius: '999px',
+      buttonFontSize: '18px',
+      buttonFontWeight: '800',
+      buttonPadding: '16px 28px',
+      accessibleColorOnColorPrimary: '#F2F3F0'
+    }
+  };
+  var FONTS = [{ cssSrc: 'https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap' }];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var BL = window.BLORBS || [], byName = {};
+  BL.forEach(function (b) { byName[b.name] = b; });
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function money(n) { return '$' + (Math.round(n * 100) % 100 ? n.toFixed(2) : String(Math.round(n))); }
+
+  // ------------------------------------------------------------------ family link (same as the shop page)
+  var family = '';
+  (function () {
+    var m = /[?&]family=([A-Za-z0-9_-]{1,64})/.exec(location.search);
+    try {
+      if (m) { if (m[1] === 'off') localStorage.removeItem(FAMKEY); else localStorage.setItem(FAMKEY, m[1]); }
+      family = localStorage.getItem(FAMKEY) || '';
+    } catch (e) { family = m && m[1] !== 'off' ? m[1] : ''; }
+    if (m && window.history && history.replaceState) {
+      var q = location.search.replace(/([?&])family=[^&]*&?/, '$1').replace(/[?&]$/, '');
+      history.replaceState(null, '', location.pathname + q + location.hash);
+    }
+  })();
+
+  // ------------------------------------------------------------------ the bag (saved by the shop page in this browser)
+  var bag = (function () {
+    try {
+      var v = JSON.parse(localStorage.getItem(BAGKEY) || '[]');
+      return Array.isArray(v) ? v.filter(function (l) { return l && byName[l.b] && l.q > 0; }).map(function (l) { return { b: l.b, q: Math.min(MAXQ, l.q | 0) }; }) : [];
+    } catch (e) { return []; }
+  })();
+
+  // the real blorb, drawn flat from its outline, eyes and mouth
+  function blorbSvg(name) {
+    var b = byName[name]; if (!b) return '';
+    var vb = b.vb || [200, 200], s = '<svg viewBox="0 0 ' + vb[0] + ' ' + vb[1] + '" aria-hidden="true">';
+    s += '<path d="' + b.body + '" fill="' + b.color + '"/>';
+    (b.eyes || []).forEach(function (e) {
+      if (e.fill) s += '<path d="' + e.fill + '" fill="' + b.ink + '"/>';
+      if (e.stroke) s += '<path d="' + e.stroke + '" fill="none" stroke="' + b.ink + '" stroke-width="' + (e.sw || 1) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+    (b.mouth || []).forEach(function (m) {
+      s += '<path d="' + m.d + '" fill="none" stroke="' + b.ink + '" stroke-width="' + (m.sw || 3) + '" stroke-linecap="round" stroke-linejoin="round" opacity="' + (m.o == null ? 1 : m.o) + '"/>';
+    });
+    return s + '</svg>';
+  }
+
+  function renderLines(amounts) {
+    $('lines').innerHTML = bag.map(function (l) {
+      var b = byName[l.b], amt = (amounts && amounts[l.b]) || money(l.q * CFG.price);
+      return '<li class="ln"><span class="im" style="--t:' + TINT[l.b] + '">' + blorbSvg(l.b) + '</span>' +
+        '<span><b>' + esc(b.name) + '</b><span class="col">' + esc(b.colorName) + ' · ×' + l.q + '</span></span>' +
+        '<span class="lp">' + esc(amt) + '</span></li>';
+    }).join('');
+  }
+  function localSubtotal() { return money(bag.reduce(function (n, l) { return n + l.q * CFG.price; }, 0)); }
+
+  // totals straight from Stripe, so shipping and tax always match what's charged
+  function amt(x) { return x && typeof x.amount === 'string' ? x.amount : null; }
+  function setDd(el, text, soft) { el.textContent = text; el.classList.toggle('soft', !!soft); }
+  function renderTotals(s) {
+    if (!s || !s.total) return;
+    var t = s.total;
+    if (amt(t.subtotal)) setDd($('tSub'), amt(t.subtotal));
+    var opt = s.shipping && s.shipping.shippingOption;
+    if (opt && typeof opt.minorUnitsAmount === 'number') setDd($('tShip'), opt.minorUnitsAmount === 0 ? 'free' : opt.amount);
+    else if (t.shippingRate && t.shippingRate.minorUnitsAmount > 0) setDd($('tShip'), amt(t.shippingRate));
+    var taxOn = !!(s.tax && s.tax.automaticTax && s.tax.automaticTax.enabled);
+    $('tTaxL').hidden = $('tTax').hidden = !taxOn;
+    if (taxOn) {
+      if (s.tax.status === 'ready' && amt(t.taxExclusive)) setDd($('tTax'), amt(t.taxExclusive));
+      else setDd($('tTax'), 'after your address', true);
+    }
+    if (amt(t.total)) setDd($('tTotal'), amt(t.total));
+    if (Array.isArray(s.lineItems)) {
+      var a = {};
+      s.lineItems.forEach(function (li) { var n = String(li.name || '').split(' ')[0]; if (byName[n] && amt(li.subtotal)) a[n] = amt(li.subtotal); });
+      renderLines(a);
+    }
+  }
+
+  // ------------------------------------------------------------------ messages
+  function say(html) { $('wait').hidden = true; var m = $('msg'); m.innerHTML = html; m.hidden = false; }
+  function fail(err) {
+    var why = err && err.message && err.message.length < 160 && !/fetch|network|load/i.test(err.message) ? ' (' + esc(err.message) + ')' : '';
+    say('<b>checkout didn’t open.</b> nothing was charged' + why + '. try again in a moment, <a href="/shop/">edit your bag</a>, or write to <a href="mailto:hello@blorb.app">hello@blorb.app</a>.' +
+      '<br><button class="btn" type="button" id="retry">try again</button>');
+    $('retry').addEventListener('click', function () { location.reload(); });
+  }
+
+  // ------------------------------------------------------------------ talking to the checkout worker
+  function post(extra) {
+    var body = { items: bag.map(function (l) { return { blorb: l.b, qty: l.q }; }), family: family || undefined };
+    for (var k in extra) body[k] = extra[k];
+    return fetch(CFG.checkoutUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          if (!r.ok) throw new Error((j && j.error) || 'checkout didn’t open');
+          return j;
+        });
+      });
+  }
+
+  // Stripe's own hosted page: used when the form below can't load (no key, Stripe.js blocked, load error)
+  function hosted() {
+    $('wait').hidden = false; $('msg').hidden = true; $('checkout-form').hidden = true;
+    $('waitText').textContent = 'taking you to stripe’s secure checkout…';
+    return post({}).then(function (j) {
+      if (j && typeof j.url === 'string' && /^https:\/\//.test(j.url)) { location.href = j.url; return; }
+      throw new Error((j && j.error) || 'no checkout address');
+    });
+  }
+  function offerHosted() {
+    say('<b>the payment form didn’t load here.</b> nothing was charged. you can pay on stripe’s own secure page instead.' +
+      '<br><button class="btn" type="button" id="toHosted">continue to secure checkout</button>');
+    $('toHosted').addEventListener('click', function () { hosted().catch(fail); });
+  }
+
+  // the blorb-themed form, right on this page
+  function embedded() {
+    var stripe;
+    try { stripe = window.Stripe(CFG.publishableKey); } catch (e) { return hosted(); }
+    if (!stripe || typeof stripe.initCheckoutFormSdk !== 'function') return hosted();
+    return post({ ui: 'form' }).then(function (j) {
+      if (!j || typeof j.client_secret !== 'string') throw new Error((j && j.error) || 'checkout didn’t open');
+      var checkout = stripe.initCheckoutFormSdk({ clientSecret: j.client_secret, appearance: APPEARANCE, elementsOptions: { fonts: FONTS } });
+      var form = checkout.createForm({ layout: 'expanded' });
+      if (typeof checkout.on === 'function') checkout.on('change', renderTotals);
+      if (typeof form.on === 'function') {
+        form.on('ready', function () { $('wait').hidden = true; });
+        form.on('loaderror', function () { $('checkout-form').hidden = true; offerHosted(); });
+      }
+      form.mount('#checkout-form');
+      return checkout.loadActions().then(function (res) {
+        if (!res || res.type !== 'success') throw new Error((res && res.error && res.error.message) || 'checkout didn’t load');
+        var actions = res.actions;
+        try { renderTotals(actions.getSession()); } catch (e) {}
+        form.on('confirm', function (event) {
+          // Stripe shows any card problem inside the form; a successful payment goes to the thanks page
+          Promise.resolve(actions.confirm({ formConfirmEvent: event })).catch(function (e) { console.error('payment confirmation error', e); });
+        });
+        $('wait').hidden = true;
+      });
+    });
+  }
+
+  // ------------------------------------------------------------------ go
+  function start() {
+    if (!bag.length) {
+      $('main').innerHTML = '<div class="empty"><h1>your bag is empty.</h1><p>a blorb would love to fix that.</p><a class="btn" href="/shop/">pick a blorb</a></div>';
+      return;
+    }
+    renderLines();
+    $('tSub').textContent = localSubtotal();
+    $('fam').hidden = !family;
+    if (!CFG.checkoutUrl) {
+      say('<b>checkout isn’t open just yet.</b> your bag is saved on this browser, so it’ll be here when it opens. questions? write to <a href="mailto:hello@blorb.app">hello@blorb.app</a>.');
+      return;
+    }
+    (CFG.publishableKey && typeof window.Stripe === 'function' ? embedded() : hosted()).catch(fail);
+  }
+
+  var loaded = window.fetch && /^https?:$/.test(location.protocol)
+    ? fetch('/shop/config.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    : Promise.resolve(null);
+  loaded.then(function (c) {
+    if (c) {
+      if (typeof c.checkoutUrl === 'string' && /^https:\/\//.test(c.checkoutUrl)) CFG.checkoutUrl = c.checkoutUrl;
+      if (typeof c.publishableKey === 'string' && /^pk_(test|live)_[A-Za-z0-9]+$/.test(c.publishableKey)) CFG.publishableKey = c.publishableKey;
+      if (typeof c.price === 'number' && c.price > 0) CFG.price = c.price;
+    }
+    start();
+  });
+})();
+</script>
+</body>
+</html>
