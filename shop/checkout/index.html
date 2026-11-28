@@ -54,6 +54,7 @@ h1 { margin: 0; font-weight: 900; font-size: clamp(48px, 6vw, 84px); line-height
 .totals dd.soft { color: var(--grey); font-weight: 700; font-size: .92em; }
 .totals .grand { padding-top: 8px; color: var(--ink); font-size: 1.45em; font-weight: 900; }
 .fam { margin: 16px 0 0; padding: 12px 16px; border-radius: 18px; background: var(--cream); font-size: .92em; }
+.fam .famoff { display: inline-block; padding: 4px 0; font-weight: 700; text-underline-offset: 2px; }
 .edit { display: inline-block; margin-top: 16px; font-weight: 800; text-underline-offset: 4px; }
 
 /* ---------- the payment card (Stripe's form goes inside) ---------- */
@@ -107,7 +108,7 @@ h1 { margin: 0; font-weight: 900; font-size: clamp(48px, 6vw, 84px); line-height
       <dt id="tTaxL" hidden>tax</dt><dd id="tTax" class="soft" hidden>after your address</dd>
       <dt class="grand">total</dt><dd class="grand" id="tTotal">—</dd>
     </dl>
-    <p class="fam" id="fam" hidden>family order: free hand delivery. we’ll hand your blorbs over in person, so there’s no address to fill in.</p>
+    <p class="fam" id="fam" hidden>family order: free hand delivery. we’ll hand your blorbs over in person, so there’s no address to fill in. <a class="famoff" href="/shop/checkout/?family=off">not a family order? turn this off</a></p>
     <a class="edit" href="/shop/">edit your bag</a>
   </section>
 
