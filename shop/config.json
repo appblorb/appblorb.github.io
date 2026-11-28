@@ -1,6 +1,6 @@
 {
   "checkoutUrl": "https://blorb-checkout.appblorb.workers.dev",
-  "publishableKey": "",
+  "publishableKey": "pk_test_51UgmuzGRx9j5qjxlQfbnz160aX59lMB1oCxdg2ivUmWbgAG9y5I2IyOBs6K3aOL6sojEoF4ZNdJctQqa0ppH88oD009C24Q7RB",
   "price": 30,
   "stock": {
     "soot": 50,
