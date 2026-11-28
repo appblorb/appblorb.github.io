@@ -396,7 +396,8 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
 
     <div class="faq">
       <details><summary>do i need the app?</summary><p>yes. the blorb app is what locks the apps you pick, using apple’s screen time. it’s free on the App Store and has nothing to buy in it. the app also works without a blorb, but then unlocking is a slow press instead of a walk to the fridge.</p></details>
-      <details><summary>how much is shipping?</summary><p>you’ll see the shipping cost before you pay, on the checkout page. nothing is charged until you confirm there.</p></details>
+      <details><summary>how much is shipping?</summary><p>$8 per order, by USPS Ground Advantage, and it usually arrives 3–7 business days after it ships. you’ll see shipping and any sales tax before you pay. nothing is charged until you confirm.</p></details>
+      <details><summary>where do you ship?</summary><p>US addresses only for now, including PO boxes. we don’t ship outside the United States yet.</p></details>
       <details><summary>is checkout safe?</summary><p>yes. you pay on a secure checkout page run by our payment provider, so your card number never touches blorb.app and we never see it.</p></details>
       <details><summary>can i send it back?</summary><p>send back an unused blorb within 30 days of it arriving for a full refund. if it arrives broken or doesn’t work, we’ll replace or refund it, postage included. the details are on the <a href="/refunds/">refunds page</a>.</p></details>
       <details><summary>something else?</summary><p>write to <a href="mailto:hello@blorb.app">hello@blorb.app</a> and a human will write back.</p></details>
@@ -664,7 +665,7 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
   // family orders: say there's no shipping
   var noteEl = document.querySelector('#dfoot .note'), noteText = noteEl ? noteEl.textContent : '';
   function renderNote() {
-    if (noteEl) noteEl.textContent = family ? 'family order: no shipping. we’ll hand your blorbs over in person.' : noteText;
+    if (noteEl) noteEl.textContent = family ? 'family order: free hand delivery. we’ll hand your blorbs over in person, so there’s no address to fill in.' : noteText;
   }
   renderNote();
 
