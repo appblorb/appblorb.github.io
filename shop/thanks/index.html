@@ -42,8 +42,27 @@ p { margin: 1em auto 0; max-width: 28em; font-size: 1.1em; }
 <footer class="foot"><span>blorbs · 2026</span><span><a href="/privacy/">privacy</a> · <a href="/terms/">terms</a> · <a href="/refunds/">refunds</a> · <a href="/support/">help</a></span><span>made for being somewhere else.</span></footer>
 
 <script>
-  // the order is paid, so the bag on this browser can be emptied
-  try { localStorage.removeItem('blorb-bag'); } catch (e) {}
+(function () {
+  // Stripe sends people here after checkout. With a session_id, ask the checkout worker whether the
+  // payment finished: a finished order empties the bag; one that didn't go through keeps it.
+  function paid() { try { localStorage.removeItem('blorb-bag'); } catch (e) {} }
+  function notPaid() {
+    var h = document.querySelector('main h1'), p = document.querySelector('main p'), btn = document.querySelector('main .btn');
+    if (h) h.textContent = 'almost!';
+    if (p) p.textContent = 'your payment didn’t go through, so nothing was charged. your bag is still saved.';
+    if (btn) { btn.textContent = 'try checkout again'; btn.href = '/shop/checkout/'; }
+    document.title = 'almost · blorbs';
+  }
+  var m = /[?&]session_id=(cs_(?:test|live)_[A-Za-z0-9]+)/.exec(location.search);
+  if (!m || !window.fetch) { paid(); return; }
+  fetch('/shop/config.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+    var base = c && typeof c.checkoutUrl === 'string' && /^https:\/\//.test(c.checkoutUrl) ? c.checkoutUrl.replace(/\/+$/, '') : '';
+    if (!base) { paid(); return; }
+    return fetch(base + '/status?session_id=' + encodeURIComponent(m[1])).then(function (r) { return r.json(); }).then(function (s) {
+      if (s && s.status === 'open') notPaid(); else paid();
+    });
+  }).catch(paid);
+})();
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/assets/blorbs.js"></script>
