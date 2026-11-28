@@ -50,13 +50,15 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-rad
 <h2>the website</h2>
 <ul>
 <li><strong>the email list.</strong> if you give your email address on blorb.app, it is kept by kit (kit.com), the service that sends the email, and used only to send you news about blorbs, like new blorbs and restocks. every email has a link to unsubscribe, and you can ask for your address to be deleted at any time.</li>
-<li><strong>cookies.</strong> blorb.app sets no cookies and has no trackers, so there is no cookie banner.</li>
-<li><strong>fonts and scripts.</strong> the home page loads its typeface from google fonts and one script from cdnjs. as with any web request, those services see your ip address.</li>
+<li><strong>orders.</strong> when you buy a blorb, you pay on stripe’s checkout page (stripe.com). your name, email, shipping address and payment go to stripe so the order can be paid for and sent to you. blorb.app never sees your card details, and your order details are used only to send your blorb and to help you with it.</li>
+<li><strong>cookies.</strong> blorb.app sets no cookies and has no trackers, so there is no cookie banner. the shop remembers your bag in your own browser until you check out, when only the blorbs in it (not anything about you) are passed through cloudflare to stripe. stripe’s checkout page, on stripe’s own site, uses its own cookies to run checkout.</li>
+<li><strong>fonts and scripts.</strong> the website loads its typeface from google fonts and one script from cdnjs. as with any web request, those services see your ip address.</li>
 </ul>
 <h2>why this is allowed, and how long it is kept</h2>
 <ul>
 <li>your row in a space is kept because you asked to be on that board (it is needed to give you the feature), until you leave the space or delete your account.</li>
 <li>an email-list address is kept because you agreed to hear from us, until you unsubscribe or ask for it to be removed.</li>
+<li>order details are kept because they are needed to send your blorb and handle returns, and for as long as tax and accounting rules require.</li>
 </ul>
 <h2>your rights and deleting your data</h2>
 <ul>
@@ -67,7 +69,7 @@ a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-rad
 <li><strong>taking back your ok:</strong> you can turn off blorb's screen time access at any time in the settings app, under screen time, or by deleting the app. blorb then stops locking apps. to stop sharing with a space, leave it.</li>
 </ul>
 <h2>other services</h2>
-<p>the only outside services that receive anything about you are the ones named on this page: apple (icloud and sign in with apple, for spaces), kit (for the website’s email list), and google fonts and cdnjs (for the website's typeface and one script). blorb chooses only services whose own privacy terms protect your information at least as well as this policy does, and shares nothing with anyone else.</p>
+<p>the only outside services that receive anything about you are the ones named on this page: apple (icloud and sign in with apple, for spaces), kit (for the website’s email list), stripe (for checkout and payments), cloudflare (which passes your bag to stripe), and google fonts and cdnjs (for the website's typeface and one script). blorb chooses only services whose own privacy terms protect your information at least as well as this policy does, and shares nothing with anyone else.</p>
 <h2>children</h2>
 <p>blorb is not directed at children under 13 (or the age your country sets, up to 16), and does not knowingly collect information from them. if you think a child has given us information, write to us and it will be deleted.</p>
 <h2>changes and contact</h2>
