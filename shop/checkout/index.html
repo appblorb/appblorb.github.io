@@ -288,6 +288,24 @@ h1 { margin: 0; font-weight: 900; font-size: clamp(48px, 6vw, 84px); line-height
     $('toHosted').addEventListener('click', function () { hosted().catch(fail); });
   }
 
+  // Stripe checks these options strictly and refuses ones it doesn't know. if it ever refuses the fonts
+  // or the colors, open the form with fewer of them rather than not at all.
+  function initForm(stripe, secret) {
+    var tries = [
+      { clientSecret: secret, appearance: APPEARANCE, fonts: FONTS },
+      { clientSecret: secret, appearance: APPEARANCE },
+      { clientSecret: secret }
+    ];
+    for (var i = 0; ; i++) {
+      try { return stripe.initCheckoutFormSdk(tries[i]); }
+      catch (e) {
+        var msg = String(e && e.message || '');
+        if (i === tries.length - 1 || !/parameter|option|appearance|font/i.test(msg)) throw e;
+        if (window.console) console.warn('stripe skipped a style option:', msg);
+      }
+    }
+  }
+
   // the blorb-themed form, right on this page
   function embedded() {
     var stripe;
@@ -295,7 +313,7 @@ h1 { margin: 0; font-weight: 900; font-size: clamp(48px, 6vw, 84px); line-height
     if (!stripe || typeof stripe.initCheckoutFormSdk !== 'function') return hosted();
     return post({ ui: 'form' }).then(function (j) {
       if (!j || typeof j.client_secret !== 'string') throw new Error((j && j.error) || 'checkout didn’t open');
-      var checkout = stripe.initCheckoutFormSdk({ clientSecret: j.client_secret, appearance: APPEARANCE, elementsOptions: { fonts: FONTS } });
+      var checkout = initForm(stripe, j.client_secret);
       var form = checkout.createForm({ layout: 'expanded' });
       if (typeof checkout.on === 'function') checkout.on('change', renderTotals);
       if (typeof form.on === 'function') {
