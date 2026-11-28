@@ -442,10 +442,12 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
 
   /* ------------------------------------------------------------------ settings
      The live settings are in shop/config.json, so you can change them on GitHub without touching this page:
-       checkoutUrl  the address of the checkout worker (Cloudflare). checkout uses it to open Stripe's payment page.
-       stock        how many of each blorb are left. null = don't show; 0 = sold out; 1 to 5 shows "only N left".
+       checkoutUrl     the address of the checkout worker (Cloudflare). checkout uses it to open Stripe's payment page.
+       publishableKey  your Stripe publishable key (pk_...). when it's set, checkout opens blorb.app/shop/checkout/
+                       with Stripe's form themed to match the site; when it's empty, checkout goes to Stripe's own page.
+       stock           how many of each blorb are left. null = don't show; 0 = sold out; 1 to 5 shows "only N left".
      The price here is only what the page shows. The checkout worker sets what people actually pay. */
-  var CFG = { price: 30, checkoutUrl: '', stock: {} };
+  var CFG = { price: 30, checkoutUrl: '', publishableKey: '', stock: {} };
   var TINT = { soot: '#D9D8DC', pip: '#FFC3BA', dew: '#CDEFE3', bean: '#FBEBAF', mim: '#DFD5F6', glub: '#C3DEF9' };
   var MAXQ = 9, BAGKEY = 'blorb-bag';
 
@@ -463,6 +465,23 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
     return m && byName[m[1]] ? m[1] : null;
   }
   var sel = fromUrl() || 'pip', qty = 1;
+
+  // ------------------------------------------------------------------ family link
+  // blorb.app/shop/?family=CODE remembers the code on this browser and sends it with checkout.
+  // the checkout worker checks it: a matching code gets free hand delivery instead of shipping.
+  // blorb.app/shop/?family=off forgets it.
+  var FAMKEY = 'blorb-family', family = '';
+  (function () {
+    var m = /[?&]family=([A-Za-z0-9_-]{1,64})/.exec(location.search);
+    try {
+      if (m) { if (m[1] === 'off') localStorage.removeItem(FAMKEY); else localStorage.setItem(FAMKEY, m[1]); }
+      family = localStorage.getItem(FAMKEY) || '';
+    } catch (e) { family = m && m[1] !== 'off' ? m[1] : ''; }
+    if (m && window.history && history.replaceState) {   // keep the code out of the address bar
+      var q = location.search.replace(/([?&])family=[^&]*&?/, '$1').replace(/[?&]$/, '');
+      history.replaceState(null, '', location.pathname + q + location.hash);
+    }
+  })();
 
   // ------------------------------------------------------------------ stock
   function left(name) { var v = CFG.stock[name]; return typeof v === 'number' && v >= 0 ? Math.floor(v) : null; }
@@ -624,8 +643,10 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
   function say(html) { var m = $('msg'); m.innerHTML = html; m.hidden = false; }
   coBtn.addEventListener('click', function () {
     if (!bag.length) return;
+    // the blorb-themed checkout page reads the same bag from this browser
+    if (CFG.checkoutUrl && CFG.publishableKey) { location.href = '/shop/checkout/'; return; }
     coBtn.disabled = true; coBtn.textContent = 'opening checkout...'; $('msg').hidden = true;
-    (CFG.checkoutUrl ? fetch(CFG.checkoutUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: bag.map(function (l) { return { blorb: l.b, qty: l.q }; }) }) }) : Promise.reject(new Error('checkout address missing in shop/config.json')))
+    (CFG.checkoutUrl ? fetch(CFG.checkoutUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: bag.map(function (l) { return { blorb: l.b, qty: l.q }; }), family: family || undefined }) }) : Promise.reject(new Error('checkout address missing in shop/config.json')))
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         var u = res.j && res.j.url;
@@ -638,6 +659,14 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
         say('<b>checkout didn’t open.</b> nothing was charged. try again in a moment, or write to <a href="mailto:hello@blorb.app">hello@blorb.app</a>' + why + '.');
       });
   });
+  // coming back from checkout with the back button: make the button usable again
+  window.addEventListener('pageshow', function () { coBtn.disabled = false; coBtn.innerHTML = coLabel; });
+  // family orders: say there's no shipping
+  var noteEl = document.querySelector('#dfoot .note'), noteText = noteEl ? noteEl.textContent : '';
+  function renderNote() {
+    if (noteEl) noteEl.textContent = family ? 'family order: no shipping. we’ll hand your blorbs over in person.' : noteText;
+  }
+  renderNote();
 
   // ------------------------------------------------------------------ the 3D stage
   var stage = (function () {
@@ -879,17 +908,24 @@ dialog.drawer::backdrop { background: rgba(30, 29, 31, .38); }
   })();
 
   // ------------------------------------------------------------------ go
+  var stageStarted = false;
   buildPickers(); renderInfo(); renderBag();
   if (stage.start) {
     // wait for the font so the face textures and labels settle first
-    var go = function () { stage.start(); };
+    var go = function () { stageStarted = true; stage.start(); };
     if (document.fonts && document.fonts.ready) Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 1200); })]).then(go); else go();
   }
   if (window.fetch && /^https?:$/.test(location.protocol)) {
     fetch('/shop/config.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
       if (!c) return;
       if (typeof c.checkoutUrl === 'string' && /^https:\/\//.test(c.checkoutUrl)) CFG.checkoutUrl = c.checkoutUrl;
+      if (typeof c.publishableKey === 'string' && /^pk_(test|live)_[A-Za-z0-9]+$/.test(c.publishableKey)) CFG.publishableKey = c.publishableKey;
       if (c.stock && typeof c.stock === 'object') CFG.stock = c.stock;
+      // opened without a ?b= and the default blorb is sold out: start on the first one in stock instead
+      if (!fromUrl() && left(sel) === 0) {
+        var firstIn = BL.filter(function (b) { return left(b.name) !== 0; })[0];
+        if (firstIn) { sel = firstIn.name; qty = 1; renderInfo(); if (stageStarted) stage.show(sel); }
+      }
       if (typeof c.price === 'number' && c.price > 0) CFG.price = c.price;
       $('price').innerHTML = money(CFG.price) + '<small>USD</small>';
       $('price2').textContent = money(CFG.price);
