@@ -1,5 +1,5 @@
 {
-  "checkoutUrl": "",
+  "checkoutUrl": "https://blorb-checkout.appblorb.workers.dev",
   "publishableKey": "",
   "price": 30,
   "stock": {
